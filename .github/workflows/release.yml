@@ -1,0 +1,86 @@
+# Publishes a version of the mod.
+#
+# Push a tag named after the version in horizon-mod.toml (v0.1.0 for 0.1.0):
+# the mod is built, checked the way Horizon's registry checks it, and the .hmod
+# is attached to a GitHub release. The registry lists each release, and the
+# launcher's Mods page then offers the update to players who installed the mod
+# from there. A .hmod copied into horizon-mods by hand never updates itself.
+#
+# Run the workflow from the Actions tab to build without publishing: the .hmod
+# is then kept as an artifact of the run.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the manifest
+        id: manifest
+        run: |
+          python3 - <<'EOF'
+          import os
+          import tomllib
+
+          with open("horizon-mod.toml", "rb") as file:
+              manifest = tomllib.load(file)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"id={manifest['id']}\n")
+              output.write(f"version={manifest['version']}\n")
+          EOF
+
+      - name: Check the tag against the manifest
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "Tag $TAG does not match version $VERSION in horizon-mod.toml" >&2
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-horizon-mod
+        run: cargo install --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+
+      - name: Build
+        run: cargo horizon-mod build
+
+      - name: Check, as the registry does
+        env:
+          HMOD: target/horizon-mod/${{ steps.manifest.outputs.id }}.hmod
+        run: cargo horizon-mod check "$HMOD"
+
+      - name: Show the checksum
+        env:
+          HMOD: target/horizon-mod/${{ steps.manifest.outputs.id }}.hmod
+        run: sha256sum "$HMOD" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the file of a manual run
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.manifest.outputs.id }}
+          path: target/horizon-mod/${{ steps.manifest.outputs.id }}.hmod
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HMOD: target/horizon-mod/${{ steps.manifest.outputs.id }}.hmod
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" "$HMOD" --verify-tag --title "$TAG" --generate-notes

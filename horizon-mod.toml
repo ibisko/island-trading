@@ -1,0 +1,8 @@
+id = "island_trading"
+name = "Island Trading"
+version = "0.1.0"
+description = "Adds two mason trades: 1 emerald for 4 pointed dripstone at Journeyman, and 1 emerald for 4 amethyst shards at Master."
+authors = ["nnhu"]
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
