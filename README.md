@@ -1,6 +1,10 @@
-# horizon mods 村民交易
+# horizon mods 空岛交易
 
-Horizon 内容模组 **Island Trading**（`island_trading`）：给石匠新增两条交易，用绿宝石换滴水石锥和紫水晶碎片。只追加交易，不改原版交易。
+调整原版空岛生存平衡，不至于太过坐牢
+等个滴水石锥的流浪商人得好多年了
+让你的村民更有用些
+
+Horizon 内容模组 **Island Trading**（`island_trading`）：给石匠新增两条交易，用绿宝石换滴水石锥和紫水晶碎片；给切石机新增两条配方，把圆石切成砂砾、砂砾切成沙子。只追加内容，不改原版的交易和配方。
 
 ## 交易
 
@@ -11,7 +15,17 @@ Horizon 内容模组 **Island Trading**（`island_trading`）：给石匠新增�
 
 村民每升一级最多解锁 2 条交易，交易池超过 2 条时随机选。老手的交易池原有 7 条，新交易出现的概率是 2/8。大师的交易池原有 2 条，本来每次全出；加入新交易后变成三选二，每个大师石匠都会随机缺一条，缺的是新交易的概率为 1/3。
 
-## 交易文件
+## 切石
+
+切石机新增两条配方，各 1 进 1 出：
+
+| 输入    | 输出    |
+| ------- | ------- |
+| 圆石 ×1 | 砂砾 ×1 |
+| 砂砾 ×1 | 沙子 ×1 |
+
+## 文件
 
 - 交易文件在 `data/island_trading/villager_trade/mason/<等级>/`，并通过 `data/minecraft/tags/villager_trade/mason/level_<等级>.json` 加入原版对应等级的交易池。
 - 文件里的 `wants` 是村民收下的物品，`gives` 是玩家得到的物品，`max_uses` 是最多可交易次数，`xp` 是村民获得的经验。
+- 配方文件在 `data/island_trading/recipe/`，文件名为 `<产物>_from_<原料>.json`，`ingredient` 是放入的物品，`result.id` 和 `result.count` 是产物及其数量。
